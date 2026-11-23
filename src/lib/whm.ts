@@ -1021,3 +1021,81 @@ export async function completeProvisioning(
     }
   }
 }
+
+export type WhmAccountLookup =
+  | { ok: true; user: string; domain: string; suspended: boolean; plan?: string; email?: string }
+  | { ok: false; error: string };
+
+type WhmAccount = {
+  user?: string;
+  domain?: string;
+  suspended?: 0 | 1 | boolean;
+  plan?: string;
+  email?: string;
+};
+
+async function whmGet(
+  server: WhmServer,
+  fn: string,
+  params: Record<string, string>,
+): Promise<{ ok: true; json: Record<string, unknown> } | { ok: false; error: string }> {
+  const qs = new URLSearchParams({ "api.version": "1", ...params });
+  try {
+    const res = await fetch(`${server.apiUrl}/json-api/${fn}?${qs.toString()}`, {
+      headers: { Authorization: authHeader(server) },
+      cache: "no-store",
+      signal: AbortSignal.timeout(WHM_PROBE_TIMEOUT_MS),
+    });
+    if (!res.ok) {
+      const body = await res.text().catch(() => "");
+      return { ok: false, error: `WHM HTTP ${res.status} (${server.key}): ${body.slice(0, 200)}` };
+    }
+    const json = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+    if (!json) return { ok: false, error: "WHM returned non-JSON response" };
+    const meta = json.metadata as { result?: number; reason?: string } | undefined;
+    if (meta?.result !== 1) return { ok: false, error: meta?.reason ?? "Unknown WHM error" };
+    return { ok: true, json };
+  } catch (err) {
+    const e = err as Error;
+    return {
+      ok: false,
+      error: `WHM unreachable (${server.key}): ${e.name === "TimeoutError" ? "timeout" : e.message}`,
+    };
+  }
+}
+
+/**
+ * Finds the cPanel account that owns `domain` on this reseller. A reseller
+ * token only sees its own accounts, so a miss means "not on this server".
+ */
+export async function findAccountByDomain(
+  server: WhmServer,
+  domain: string,
+): Promise<WhmAccountLookup> {
+  const r = await whmGet(server, "listaccts", { searchtype: "domain", search: domain });
+  if (!r.ok) return r;
+  const accts = ((r.json.data as { acct?: WhmAccount[] } | undefined)?.acct ?? []).filter(
+    (a) => a.domain?.toLowerCase() === domain.toLowerCase(),
+  );
+  if (accts.length === 0) {
+    return { ok: false, error: `No hay una cuenta con dominio principal ${domain} en el ${server.label}` };
+  }
+  const a = accts[0];
+  return {
+    ok: true,
+    user: a.user ?? "",
+    domain: a.domain ?? domain,
+    suspended: a.suspended === 1 || a.suspended === true,
+    plan: a.plan,
+    email: a.email,
+  };
+}
+
+export async function suspendCpanelAccount(
+  server: WhmServer,
+  user: string,
+  reason: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const r = await whmGet(server, "suspendacct", { user, reason });
+  return r.ok ? { ok: true } : r;
+}
