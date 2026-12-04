@@ -4,6 +4,7 @@ import "lenis/dist/lenis.css";
 import "./globals.css";
 import { SmoothScroll } from "@/components/SmoothScroll";
 import { MetaPixel } from "@/components/MetaPixel";
+import { TagManager } from "@/components/TagManager";
 import { SITE_URL } from "@/lib/site";
 
 const barlow = Barlow({
@@ -42,6 +43,7 @@ export default function RootLayout({
   return (
     <html lang="es" className={`${barlow.variable} ${barlowCondensed.variable}`}>
       <body suppressHydrationWarning>
+        <TagManager />
         <SmoothScroll />
         {children}
         <MetaPixel />
