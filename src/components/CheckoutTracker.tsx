@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { trackEcommerce } from "@/lib/gtm";
 import { trackPixel } from "@/lib/meta-pixel";
 
 type CheckoutTrackerProps = {
@@ -53,6 +54,8 @@ export function CheckoutTracker({
       },
       eventId,
     );
+
+    trackEcommerce("begin_checkout", { planId, value, billing });
 
     // Si falla, el evento del pixel ya salió: no hay nada que reintentar ni
     // nada que mostrarle al cliente.

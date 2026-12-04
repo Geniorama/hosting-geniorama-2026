@@ -77,6 +77,8 @@ export default async function CheckoutSuccessPage({
           currency="COP"
           planId={order.payload.planId}
           planName={paidPlan?.name ?? order.payload.planId}
+          billing={order.payload.billing}
+          coupon={order.payload.couponCode}
         />
       )}
       <Header />

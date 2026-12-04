@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { AdvisorPlanPick } from "@/lib/advisor";
+import { trackLead } from "@/lib/gtm";
 import { trackPixel } from "@/lib/meta-pixel";
 import type { ChatTurn } from "./AdvisorChat";
 
@@ -142,6 +143,12 @@ export function LeadForm({ pick, source, getConversation, getUtm, onSent }: Lead
         },
         eventId,
       );
+
+      trackLead({
+        planId: pick.planId,
+        value: pick.billing === "annual" ? pick.annual : pick.monthly,
+        source,
+      });
 
       setSent(true);
       onSent?.();

@@ -50,15 +50,16 @@ export function trackPixel(
 }
 
 /**
- * Marca un evento como ya disparado en esta pestaña. Lo usamos donde el cliente
+ * Marca un evento como ya disparado en este navegador. Lo usamos donde el cliente
  * puede recargar (la página de gracias): la deduplicación de Meta cubre la
- * ventana corta, pero un F5 al otro día contaría otra compra.
+ * ventana corta, pero un F5 al otro día —o abrir el enlace en otra pestaña—
+ * contaría otra compra. Por eso localStorage y no sessionStorage.
  */
 export function markOnce(key: string): boolean {
   if (typeof window === "undefined") return false;
   try {
-    if (window.sessionStorage.getItem(key)) return false;
-    window.sessionStorage.setItem(key, "1");
+    if (window.localStorage.getItem(key)) return false;
+    window.localStorage.setItem(key, "1");
     return true;
   } catch {
     // Modo privado o cookies bloqueadas: preferimos disparar de más que perderlo.

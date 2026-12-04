@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { trackEcommerce } from "@/lib/gtm";
 import { markOnce, trackPixel } from "@/lib/meta-pixel";
 
 type PurchaseTrackerProps = {
@@ -11,6 +12,8 @@ type PurchaseTrackerProps = {
   currency: string;
   planId: string;
   planName: string;
+  billing?: "monthly" | "annual";
+  coupon?: string;
 };
 
 /**
@@ -27,9 +30,12 @@ export function PurchaseTracker({
   currency,
   planId,
   planName,
+  billing,
+  coupon,
 }: PurchaseTrackerProps) {
   useEffect(() => {
     if (!markOnce(`meta:${eventId}`)) return;
+    void trackEcommerce("purchase", { planId, value, billing, coupon, transactionId: orderId });
     trackPixel(
       "Purchase",
       {
@@ -44,7 +50,7 @@ export function PurchaseTracker({
       },
       eventId,
     );
-  }, [eventId, orderId, value, currency, planId, planName]);
+  }, [eventId, orderId, value, currency, planId, planName, billing, coupon]);
 
   return null;
 }

@@ -11,6 +11,7 @@ import {
 } from "@/lib/checkout";
 import { submitCheckout } from "@/app/checkout/actions";
 import { citiesByDepartment } from "@/lib/colombia-cities";
+import { trackEcommerce } from "@/lib/gtm";
 import { trackPixel } from "@/lib/meta-pixel";
 import { PrivacidadContent, TerminosContent } from "./LegalContent";
 
@@ -171,6 +172,16 @@ export function CheckoutForm({ planId, billing, couponCode }: CheckoutFormProps)
           },
           result.metaEventId,
         );
+
+        // Esperamos a que GTM lo procese (máx. 800 ms): el envío del formulario a
+        // la pasarela descarga la página y cortaría el hit de GA4.
+        await trackEcommerce("add_payment_info", {
+          planId,
+          value: result.amount,
+          billing,
+          coupon: couponCode || undefined,
+          paymentProvider: form.paymentProvider,
+        });
 
         setRedirecting({ orderId: result.orderId });
         submitToProvider(
