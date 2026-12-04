@@ -1,5 +1,6 @@
 /**
- * Ayudas del pixel de Meta en el navegador.
+ * Ayudas del pixel de Meta en el navegador. El pixel lo carga una etiqueta de
+ * Google Tag Manager; aquí solo se disparan los eventos de conversión.
  *
  * El pixel es la mitad visible de la integración: la otra es la API de
  * conversiones (meta-capi.ts, en el servidor). Los eventos importantes salen
@@ -21,20 +22,31 @@ declare global {
   }
 }
 
-export const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID;
+const RETRY_MS = 250;
+const MAX_RETRIES = 40; // 10 segundos
 
 /**
- * Dispara un evento estándar. No hace nada si el pixel no cargó (sin configurar,
- * bloqueado por una extensión, sin consentimiento): el evento igual sale por la
- * API de conversiones desde el servidor.
+ * Dispara un evento estándar. Como GTM carga el pixel por su cuenta, puede que
+ * `fbq` todavía no exista cuando la página pide el evento: se reintenta un rato.
+ * Si nunca aparece (bloqueador, sin consentimiento, GTM sin configurar) se
+ * descarta en el navegador.
  */
 export function trackPixel(
   event: string,
   params?: Record<string, unknown>,
   eventId?: string,
 ): void {
-  if (typeof window === "undefined" || typeof window.fbq !== "function") return;
-  window.fbq("track", event, params ?? {}, eventId ? { eventID: eventId } : undefined);
+  if (typeof window === "undefined") return;
+
+  let retries = 0;
+  const send = () => {
+    if (typeof window.fbq === "function") {
+      window.fbq("track", event, params ?? {}, eventId ? { eventID: eventId } : undefined);
+    } else if (retries++ < MAX_RETRIES) {
+      window.setTimeout(send, RETRY_MS);
+    }
+  };
+  send();
 }
 
 /**

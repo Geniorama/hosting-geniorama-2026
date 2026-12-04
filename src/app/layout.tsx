@@ -3,7 +3,6 @@ import { Barlow, Barlow_Condensed } from "next/font/google";
 import "lenis/dist/lenis.css";
 import "./globals.css";
 import { SmoothScroll } from "@/components/SmoothScroll";
-import { MetaPixel } from "@/components/MetaPixel";
 import { TagManager } from "@/components/TagManager";
 import { SITE_URL } from "@/lib/site";
 
@@ -46,7 +45,6 @@ export default function RootLayout({
         <TagManager />
         <SmoothScroll />
         {children}
-        <MetaPixel />
       </body>
     </html>
   );
