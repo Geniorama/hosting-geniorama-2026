@@ -3321,3 +3321,311 @@ body {
 .text-white {
   color: #fff;
 }
+
+/* ── CONFIGURADOR "ARMA TU PLAN" ─────────────────────────── */
+.cfg-hero .lp-title,
+.cfg-hero .lp-subtitle {
+  text-align: left;
+  margin-left: 0;
+}
+.cfg {
+  display: grid;
+  gap: 1.5rem;
+  margin-top: 2rem;
+  text-align: left;
+}
+@media (min-width: 960px) {
+  .cfg {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    align-items: start;
+  }
+}
+.cfg-main {
+  min-width: 0;
+}
+.cfg-progress {
+  display: flex;
+  gap: 0.35rem;
+  list-style: none;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  overflow-x: auto;
+}
+.cfg-progress button {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text-soft);
+  font: inherit;
+  font-size: 0.82rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.cfg-progress button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.cfg-progress .is-current button {
+  border-color: var(--color-pink);
+  color: #fff;
+}
+.cfg-progress .is-done button {
+  color: #fff;
+}
+.cfg-progress-n {
+  display: inline-grid;
+  place-items: center;
+  width: 1.3rem;
+  height: 1.3rem;
+  border-radius: 50%;
+  background: var(--color-border);
+  font-size: 0.72rem;
+}
+.cfg-progress .is-current .cfg-progress-n,
+.cfg-progress .is-done .cfg-progress-n {
+  background: var(--color-pink);
+}
+@media (max-width: 620px) {
+  .cfg-progress-l {
+    display: none;
+  }
+  .cfg-progress .is-current .cfg-progress-l {
+    display: inline;
+  }
+}
+.cfg-step {
+  padding: 1.5rem;
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+}
+.cfg-q {
+  margin: 0 0 0.35rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 700;
+  line-height: 1.1;
+}
+.cfg-help {
+  margin: 0 0 1.25rem;
+  color: var(--color-text-soft);
+}
+.cfg-help a {
+  color: var(--color-pink);
+}
+.cfg-options {
+  display: grid;
+  gap: 0.6rem;
+}
+@media (min-width: 620px) {
+  .cfg-options {
+    grid-template-columns: 1fr 1fr;
+  }
+  .cfg-options-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+.cfg-option {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.9rem 1rem;
+  text-align: left;
+  font: inherit;
+  color: #fff;
+  background: var(--color-bg);
+  border: 1.5px solid var(--color-border);
+  border-radius: 14px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.cfg-option:hover {
+  border-color: var(--color-border-strong);
+  background: var(--color-card-hover);
+}
+.cfg-option.is-active {
+  border-color: var(--color-pink);
+  background: rgba(228, 18, 121, 0.1);
+}
+.cfg-option span {
+  font-size: 0.85rem;
+  color: var(--color-text-soft);
+}
+.cfg-slider {
+  display: grid;
+  gap: 0.4rem;
+  margin-bottom: 1.1rem;
+}
+.cfg-slider input[type="range"] {
+  width: 100%;
+  accent-color: var(--color-pink);
+}
+.cfg-note {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--color-text-soft);
+  margin-bottom: 0.9rem;
+}
+.cfg-stepper {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.2rem;
+}
+.cfg-stepper-ctrl {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.cfg-stepper-ctrl button {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  border: 1px solid var(--color-border-strong);
+  background: transparent;
+  color: #fff;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+.cfg-stepper-ctrl button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.cfg-stepper-ctrl output {
+  min-width: 3.5rem;
+  text-align: center;
+  font-weight: 700;
+}
+.cfg-toggle {
+  display: flex;
+  gap: 0.7rem;
+  align-items: flex-start;
+  margin-top: 0.4rem;
+  cursor: pointer;
+}
+.cfg-toggle input {
+  margin-top: 0.3rem;
+  accent-color: var(--color-pink);
+}
+.cfg-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+.cfg-summary {
+  position: sticky;
+  top: 1rem;
+  padding: 1.4rem;
+  background: var(--color-card);
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: 18px;
+}
+.cfg-billing {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.3rem;
+  padding: 0.25rem;
+  margin-bottom: 1rem;
+  background: var(--color-bg);
+  border-radius: 999px;
+}
+.cfg-billing button {
+  padding: 0.45rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text-soft);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.cfg-billing .is-active {
+  background: var(--color-pink);
+  color: #fff;
+}
+.cfg-total {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 2.4rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.cfg-total span {
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--color-text-soft);
+}
+.cfg-sub {
+  margin: 0.35rem 0 1rem;
+  font-size: 0.85rem;
+  color: var(--color-text-soft);
+}
+.cfg-lines,
+.cfg-includes {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  font-size: 0.88rem;
+}
+.cfg-lines li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--color-border-soft);
+}
+.cfg-includes li {
+  padding: 0.2rem 0 0.2rem 1.1rem;
+  position: relative;
+  color: var(--color-text);
+}
+.cfg-includes li::before {
+  content: "✓";
+  position: absolute;
+  left: 0;
+  color: var(--color-pink);
+}
+@media (max-width: 959px) {
+  .cfg-summary {
+    position: static;
+    scroll-margin-top: 1rem;
+  }
+}
+.cfg-mobilebar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1.1rem;
+  background: var(--color-card);
+  border-top: 1.5px solid var(--color-pink);
+}
+.cfg-mobilebar strong {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+}
+.cfg-mobilebar a {
+  color: var(--color-pink);
+  font-size: 0.85rem;
+}
+@media (min-width: 960px) {
+  .cfg-mobilebar {
+    display: none;
+  }
+}
+@media (max-width: 959px) {
+  .cfg {
+    padding-bottom: 4rem;
+  }
+}
