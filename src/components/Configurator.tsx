@@ -33,6 +33,8 @@ function readUtm(): Record<string, string> {
   return out;
 }
 
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
 function Stepper({
   label,
   value,
@@ -318,8 +320,8 @@ export function Configurator() {
           <li>{Math.max(req.diskGb, quote.includes.diskGb)} GB SSD NVMe</li>
           <li>{Math.max(req.bandwidthGb, quote.includes.bandwidthGb)} GB de tráfico al mes</li>
           <li>{Math.max(req.mailboxes, quote.includes.mailboxes)} cuentas de correo</li>
-          <li>{Math.max(req.databases, quote.includes.databases)} bases de datos</li>
-          <li>{Math.max(req.domains, quote.includes.domains)} dominio(s)</li>
+          <li>{plural(Math.max(req.databases, quote.includes.databases), "base de datos", "bases de datos")}</li>
+          <li>{plural(Math.max(req.domains, quote.includes.domains), "dominio", "dominios")}</li>
           <li>SSL gratis, cPanel, LiteSpeed</li>
           <li>{req.support === "human" ? "Soporte IA + persona" : "Soporte con IA 24/7"}</li>
         </ul>

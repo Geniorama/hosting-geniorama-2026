@@ -201,13 +201,13 @@ export function quoteFor(plan: Plan, req: Requirements): Quote {
   const extraMail = Math.max(0, req.mailboxes - inc.mailboxes);
   if (extraMail) {
     const packs = Math.ceil(extraMail / ADDON_PRICES.mailboxPackSize);
-    lines.push({ id: "mail", label: `+${extraMail} cuentas de correo`, annual: packs * ADDON_PRICES.mailboxPack });
+    lines.push({ id: "mail", label: `+${extraMail} cuenta${extraMail > 1 ? "s" : ""} de correo`, annual: packs * ADDON_PRICES.mailboxPack });
   }
 
   const extraDb = Math.max(0, req.databases - inc.databases);
   if (extraDb) {
     const packs = Math.ceil(extraDb / ADDON_PRICES.dbPackSize);
-    lines.push({ id: "db", label: `+${extraDb} bases de datos`, annual: packs * ADDON_PRICES.dbPack });
+    lines.push({ id: "db", label: `+${extraDb} base${extraDb > 1 ? "s" : ""} de datos`, annual: packs * ADDON_PRICES.dbPack });
   }
 
   const extraDomains = Math.max(0, req.domains - inc.domains);

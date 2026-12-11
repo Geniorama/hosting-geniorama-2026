@@ -3350,6 +3350,10 @@ body {
   margin: 0 0 1.25rem;
   padding: 0;
   overflow-x: auto;
+  scrollbar-width: none;
+}
+.cfg-progress::-webkit-scrollbar {
+  display: none;
 }
 .cfg-progress button {
   display: flex;
