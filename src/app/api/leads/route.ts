@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { planPick, type Billing } from "@/lib/advisor";
+import { bestQuote, clampRequirements, type Requirements } from "@/lib/configurator";
+import { formatCOP } from "@/lib/format";
 import { saveLead, type LeadConversationTurn } from "@/lib/lead-store";
 import { sendLeadAlert, sendLeadRecommendation } from "@/lib/mail-leads";
 import { trackContact, trackingFromHeaders } from "@/lib/meta-events";
@@ -68,6 +70,28 @@ function parseUtm(input: unknown): Record<string, string> | undefined {
   return Object.keys(out).length ? out : undefined;
 }
 
+/**
+ * Plan armado en /arma-tu-plan. El precio se recalcula aquí con el catálogo del
+ * servidor: lo que mande el navegador solo cuenta como "lo que pidió".
+ */
+function parseConfiguration(input: unknown) {
+  if (!input || typeof input !== "object") return undefined;
+  const raw = input as { project?: unknown; requirements?: unknown };
+  const requirements = clampRequirements((raw.requirements ?? {}) as Partial<Requirements>);
+  const quote = bestQuote(requirements);
+  const lines = quote.lines.map((l) => `${l.label}: ${formatCOP(l.annual)}/año`);
+  lines.push(`TOTAL: ${formatCOP(quote.annual)}/año o ${formatCOP(quote.monthly)}/mes`);
+  return {
+    planId: quote.plan.id,
+    lines,
+    stored: {
+      project: str(raw.project, 20) || null,
+      requirements,
+      quote: { planId: quote.plan.id, annual: quote.annual, monthly: quote.monthly, lines: quote.lines },
+    },
+  };
+}
+
 export async function POST(req: Request) {
   if (rateLimited("leads", clientKey(req), RATE_LIMIT, RATE_WINDOW_MS)) {
     return NextResponse.json(
@@ -109,8 +133,9 @@ export async function POST(req: Request) {
   const billing: Billing = body.billing === "monthly" ? "monthly" : "annual";
   // El plan se resuelve contra el catálogo: si el cliente manda un id inventado,
   // el lead se guarda igual pero sin plan.
-  const pick = planPick(body.planId, billing);
   const source = str(body.source, 40) || "asesor-landing";
+  const config = source === "configurador" ? parseConfiguration(body.configuration) : undefined;
+  const pick = planPick(config?.planId ?? body.planId, billing);
   const conversation = parseConversation(body.conversation);
   const utm = parseUtm(body.utm);
   // Lo genera el navegador antes de disparar su propio evento Contact. Si no
@@ -127,6 +152,7 @@ export async function POST(req: Request) {
     source,
     conversation,
     utm,
+    configuration: config?.stored,
   });
 
   if (!saved.ok) {
@@ -144,11 +170,14 @@ export async function POST(req: Request) {
     source,
     conversation,
     utm,
+    configurationLines: config?.lines,
   };
 
   const [alert, recommendation] = await Promise.allSettled([
     sendLeadAlert(lead),
-    pick ? sendLeadRecommendation(lead) : Promise.resolve({ ok: false as const, error: "sin plan" }),
+    // El correo de recomendación muestra el precio del plan fijo: no aplica a un
+    // plan armado a la medida.
+    pick && !config ? sendLeadRecommendation(lead) : Promise.resolve({ ok: false as const, error: "sin plan" }),
     // Meta va en el mismo lote: nunca rechaza, así que no altera el resultado.
     trackContact({
       eventId,
@@ -156,7 +185,15 @@ export async function POST(req: Request) {
       email,
       phone,
       planId: pick?.planId,
-      value: pick ? (billing === "annual" ? pick.annual : pick.monthly) : undefined,
+      value: config
+        ? billing === "annual"
+          ? config.stored.quote.annual
+          : config.stored.quote.monthly
+        : pick
+          ? billing === "annual"
+            ? pick.annual
+            : pick.monthly
+          : undefined,
       source,
       tracking: trackingFromHeaders(req.headers, req.headers.get("referer") ?? undefined),
     }),
