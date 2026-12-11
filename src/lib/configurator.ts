@@ -28,7 +28,7 @@ export const ADDON_PRICES = {
   /** Copias de seguridad diarias (el plan trae semanales). */
   dailyBackups: 40_000,
   /** Soporte con escalamiento a una persona. La IA 24/7 va incluida. */
-  humanSupport: 120_000,
+  humanSupport: 238_800, // $19.900 / mes
 } as const;
 
 /**
