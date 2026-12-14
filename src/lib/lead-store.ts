@@ -16,6 +16,8 @@ export type LeadInput = {
   conversation?: LeadConversationTurn[];
   /** utm_*, gclid, fbclid y referrer capturados en la landing. */
   utm?: Record<string, string>;
+  /** Plan armado en /arma-tu-plan (requiere 0012_leads_configuration.sql). */
+  configuration?: Record<string, unknown>;
 };
 
 export type SaveLeadResult = { ok: true; id: string } | { ok: false; error: string };
@@ -38,6 +40,9 @@ export async function saveLead(input: LeadInput): Promise<SaveLeadResult> {
         source: input.source,
         conversation: input.conversation ?? null,
         utm: input.utm && Object.keys(input.utm).length ? input.utm : null,
+        // Solo se manda cuando existe: así los leads del asesor siguen
+        // guardándose aunque la migración 0012 no se haya corrido.
+        ...(input.configuration ? { configuration: input.configuration } : {}),
       })
       .select("id")
       .single();

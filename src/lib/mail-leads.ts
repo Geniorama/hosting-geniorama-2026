@@ -13,6 +13,8 @@ export type AdvisorLead = {
   source: string;
   conversation?: { role: "user" | "assistant"; content: string }[];
   utm?: Record<string, string>;
+  /** Líneas del plan armado en el configurador, ya con precio. */
+  configurationLines?: string[];
 };
 
 function baseUrl(): string {
@@ -138,6 +140,13 @@ export async function sendLeadAlert(lead: AdvisorLead) {
     ? `<a href="https://wa.me/${escape(lead.phone.replace(/[^0-9]/g, ""))}">${escape(lead.phone)}</a>`
     : "—";
 
+  const configBlock = lead.configurationLines?.length
+    ? `<div style="margin-top:18px;padding:14px 16px;background:#fff;border:1px solid #e3e6f1;border-radius:8px;">
+         <div style="font-size:12px;color:#6b7088;text-transform:uppercase;letter-spacing:0.6px;margin-bottom:10px;">Plan armado</div>
+         ${lead.configurationLines.map((l) => `<div>${escape(l)}</div>`).join("")}
+       </div>`
+    : "";
+
   const html = `<!DOCTYPE html>
 <html lang="es">
 <head><meta charset="utf-8"><title>${escape(subject)}</title></head>
@@ -145,7 +154,7 @@ export async function sendLeadAlert(lead: AdvisorLead) {
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:24px;">
     <tr><td>
       <div style="background:#0b1a6a;color:#fff;padding:14px 18px;border-radius:8px 8px 0 0;font-weight:800;font-size:16px;">
-        Lead nuevo desde el asesor de IA
+        Lead nuevo desde ${lead.source === "configurador" ? "el configurador" : "el asesor de IA"}
       </div>
       <div style="background:#f7f8fc;border:1px solid #e3e6f1;border-top:none;padding:18px;border-radius:0 0 8px 8px;">
         <table cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;">
@@ -157,6 +166,7 @@ export async function sendLeadAlert(lead: AdvisorLead) {
           ${lead.id ? `<tr><td style="padding:6px 0;color:#6b7088;">Id</td><td style="padding:6px 0;">${escape(lead.id)}</td></tr>` : ""}
           ${utmRows}
         </table>
+        ${configBlock}
         ${
           chat
             ? `<div style="margin-top:18px;padding:14px 16px;background:#fff;border:1px solid #e3e6f1;border-radius:8px;">
@@ -180,6 +190,8 @@ export async function sendLeadAlert(lead: AdvisorLead) {
     `Origen: ${lead.source}`,
     lead.id ? `Id: ${lead.id}` : "",
     ...Object.entries(lead.utm ?? {}).map(([k, v]) => `${k}: ${v}`),
+    ``,
+    ...(lead.configurationLines ?? []),
     ``,
     ...(lead.conversation ?? []).map(
       (t) => `${t.role === "user" ? "Visitante" : "Asesor"}: ${t.content}`,

@@ -82,3 +82,11 @@ export function trackEcommerce(
 export function trackLead({ planId, value, source }: { planId: string; value: number; source: string }): void {
   sendGTMEvent({ event: "generate_lead", currency: "COP", value, plan_id: planId, lead_source: source });
 }
+
+/**
+ * Embudo del configurador "Arma tu plan": cada paso que el cliente completa.
+ * Con esto medimos dónde se cae la gente (inicio, abandono, fin).
+ */
+export function trackConfiguratorStep(step: string, extra: Record<string, unknown> = {}): void {
+  sendGTMEvent({ event: "configurator_step", configurator_step: step, ...extra });
+}
