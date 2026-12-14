@@ -4,22 +4,29 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ADDON_PRICES,
+  CATEGORY_OPTIONS,
+  GENIA_TIPS,
   LIMITS,
   MAILBOX_OPTIONS,
   PROJECT_OPTIONS,
   TRAFFIC_OPTIONS,
   bestQuote,
   type ProjectType,
+  type Quote,
   type Requirements,
 } from "@/lib/configurator";
 import { formatCOP } from "@/lib/format";
 import { trackConfiguratorStep, trackLead } from "@/lib/gtm";
+import type { PlanCategory } from "@/lib/plans";
 
 type Billing = "monthly" | "annual";
 
 const STEPS = ["Proyecto", "Visitas", "Correos", "Ajustes", "Soporte", "Listo"] as const;
+const LAST = STEPS.length - 1;
 
 const DIAL_CODES = ["+57", "+1", "+52", "+34", "+51", "+56", "+54", "+593", "+58", "+507"];
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 function readUtm(): Record<string, string> {
   if (typeof window === "undefined") return {};
@@ -33,21 +40,60 @@ function readUtm(): Record<string, string> {
   return out;
 }
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+function Genia({ tip }: { tip: string }) {
+  return (
+    <div className="cfg-genia" role="note">
+      <span className="cfg-genia-avatar" aria-hidden="true">
+        G
+      </span>
+      <p>
+        <strong>Genia</strong>
+        {tip}
+      </p>
+    </div>
+  );
+}
+
+function StepNav({
+  onBack,
+  onNext,
+  nextDisabled,
+  nextLabel = "Siguiente",
+}: {
+  onBack?: () => void;
+  onNext?: () => void;
+  nextDisabled?: boolean;
+  nextLabel?: string;
+}) {
+  return (
+    <div className="cfg-nav">
+      {onBack ? (
+        <button type="button" className="btn btn-ghost" onClick={onBack}>
+          Atrás
+        </button>
+      ) : (
+        <span />
+      )}
+      {onNext && (
+        <button type="button" className="btn btn-primary" onClick={onNext} disabled={nextDisabled}>
+          {nextLabel}
+        </button>
+      )}
+    </div>
+  );
+}
 
 function Stepper({
   label,
   value,
   min,
   max,
-  unit,
   onChange,
 }: {
   label: string;
   value: number;
   min: number;
   max: number;
-  unit?: string;
   onChange: (v: number) => void;
 }) {
   return (
@@ -57,10 +103,7 @@ function Stepper({
         <button type="button" onClick={() => onChange(Math.max(min, value - 1))} disabled={value <= min} aria-label={`Menos ${label}`}>
           −
         </button>
-        <output aria-live="polite">
-          {value}
-          {unit ? ` ${unit}` : ""}
-        </output>
+        <output aria-live="polite">{value}</output>
         <button type="button" onClick={() => onChange(Math.min(max, value + 1))} disabled={value >= max} aria-label={`Más ${label}`}>
           +
         </button>
@@ -71,6 +114,7 @@ function Stepper({
 
 export function Configurator() {
   const [step, setStep] = useState(0);
+  const [category, setCategory] = useState<PlanCategory>("web");
   const [project, setProject] = useState<ProjectType | null>(null);
   const [trafficIdx, setTrafficIdx] = useState<number | null>(null);
   const [mailIdx, setMailIdx] = useState<number | null>(null);
@@ -98,8 +142,17 @@ export function Configurator() {
   const set = (patch: Partial<Requirements>) => setReq((r) => ({ ...r, ...patch }));
 
   function go(next: number) {
-    trackConfiguratorStep(STEPS[step].toLowerCase(), { next: STEPS[next]?.toLowerCase() });
+    if (next > step) trackConfiguratorStep(STEPS[step].toLowerCase(), { next: STEPS[next]?.toLowerCase() });
     setStep(next);
+  }
+  const back = () => setStep((s) => Math.max(0, s - 1));
+
+  function pickCategory(id: PlanCategory) {
+    setCategory(id);
+    if (id !== req.category) {
+      setProject(null);
+      set({ category: id });
+    }
   }
 
   function pickProject(id: ProjectType) {
@@ -115,6 +168,7 @@ export function Configurator() {
   const price = billing === "annual" ? quote.annual : quote.monthly;
   const priceSuffix = billing === "annual" ? "/ año" : "/ mes";
   const savings = quote.monthlyYear - quote.annual;
+  const projects = PROJECT_OPTIONS.filter((o) => o.defaults.category === category);
 
   return (
     <div className="cfg">
@@ -132,10 +186,25 @@ export function Configurator() {
 
         {step === 0 && (
           <section className="cfg-step">
+            <Genia tip={GENIA_TIPS.category} />
+            <div className="cfg-billing cfg-category" role="group" aria-label="Tipo de hosting">
+              {CATEGORY_OPTIONS.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  className={category === c.id ? "is-active" : ""}
+                  onClick={() => pickCategory(c.id)}
+                  aria-pressed={category === c.id}
+                >
+                  <strong>{c.label}</strong>
+                  <span>{c.hint}</span>
+                </button>
+              ))}
+            </div>
             <h2 className="cfg-q">¿Qué vas a montar?</h2>
-            <p className="cfg-help">Elige lo que más se parezca. Después ajustas todo.</p>
+            <p className="cfg-help">{GENIA_TIPS.project}</p>
             <div className="cfg-options">
-              {PROJECT_OPTIONS.map((o) => (
+              {projects.map((o) => (
                 <button
                   key={o.id}
                   type="button"
@@ -147,13 +216,15 @@ export function Configurator() {
                 </button>
               ))}
             </div>
+            <StepNav onNext={() => go(1)} nextDisabled={!project} />
           </section>
         )}
 
         {step === 1 && (
           <section className="cfg-step">
+            <Genia tip={GENIA_TIPS.traffic} />
             <h2 className="cfg-q">¿Cuántas visitas esperas al mes?</h2>
-            <p className="cfg-help">Si no sabes, elige la opción marcada: es lo normal para tu proyecto.</p>
+            <p className="cfg-help">Si no sabes, deja la opción marcada: es lo normal para tu proyecto.</p>
             <div className="cfg-options">
               {TRAFFIC_OPTIONS.map((t, i) => (
                 <button
@@ -173,11 +244,13 @@ export function Configurator() {
                 </button>
               ))}
             </div>
+            <StepNav onBack={back} onNext={() => go(2)} nextDisabled={trafficIdx === null} />
           </section>
         )}
 
         {step === 2 && (
           <section className="cfg-step">
+            <Genia tip={GENIA_TIPS.mail} />
             <h2 className="cfg-q">¿Cuántas personas usarán correo con tu dominio?</h2>
             <p className="cfg-help">Por ejemplo: ventas@tuempresa.com, ana@tuempresa.com.</p>
             <div className="cfg-options cfg-options-grid">
@@ -196,11 +269,13 @@ export function Configurator() {
                 </button>
               ))}
             </div>
+            <StepNav onBack={back} onNext={() => go(3)} nextDisabled={mailIdx === null} />
           </section>
         )}
 
         {step === 3 && (
           <section className="cfg-step">
+            <Genia tip={GENIA_TIPS.tune} />
             <h2 className="cfg-q">Ajusta tu plan</h2>
             <p className="cfg-help">Ya lo dejamos listo para tu proyecto. Cambia lo que quieras y mira el precio.</p>
 
@@ -216,9 +291,7 @@ export function Configurator() {
                 value={req.diskGb}
                 onChange={(e) => set({ diskGb: Number(e.target.value) })}
               />
-              <span className="cfg-note">
-                Una web corporativa usa 1–3 GB. Una tienda con muchas fotos, 10–20 GB.
-              </span>
+              <span className="cfg-note">Una web corporativa usa 1–3 GB. Una tienda con muchas fotos, 10–20 GB.</span>
             </div>
 
             <Stepper label="Bases de datos" value={req.databases} {...LIMITS.databases} onChange={(v) => set({ databases: v })} />
@@ -236,29 +309,20 @@ export function Configurator() {
               </span>
             </label>
 
-            <div className="cfg-nav">
-              <button type="button" className="btn btn-ghost" onClick={() => setStep(2)}>
-                Atrás
-              </button>
-              <button type="button" className="btn btn-primary" onClick={() => go(4)}>
-                Seguir
-              </button>
-            </div>
+            <StepNav onBack={back} onNext={() => go(4)} />
           </section>
         )}
 
         {step === 4 && (
           <section className="cfg-step">
+            <Genia tip={GENIA_TIPS.support} />
             <h2 className="cfg-q">¿Cómo quieres tu soporte?</h2>
             <p className="cfg-help">Los dos responden 24/7 por chat y tickets.</p>
             <div className="cfg-options">
               <button
                 type="button"
                 className={`cfg-option ${req.support === "ai" ? "is-active" : ""}`}
-                onClick={() => {
-                  set({ support: "ai" });
-                  go(5);
-                }}
+                onClick={() => set({ support: "ai" })}
               >
                 <strong>Asistente con IA · incluido</strong>
                 <span>Responde al instante dudas de correo, DNS, WordPress y cPanel.</span>
@@ -266,26 +330,29 @@ export function Configurator() {
               <button
                 type="button"
                 className={`cfg-option ${req.support === "human" ? "is-active" : ""}`}
-                onClick={() => {
-                  set({ support: "human" });
-                  go(5);
-                }}
+                onClick={() => set({ support: "human" })}
               >
                 <strong>IA + persona del equipo · +{formatCOP(ADDON_PRICES.humanSupport / 12)}/mes</strong>
                 <span>Si la IA no lo resuelve, una persona toma tu caso en horario hábil.</span>
               </button>
             </div>
+            <StepNav onBack={back} onNext={() => go(LAST)} nextLabel="Ver mi plan" />
           </section>
         )}
 
-        {step === 5 && <LeadStep req={req} quote={quote} billing={billing} project={project} />}
+        {step === LAST && <LeadStep req={req} quote={quote} billing={billing} project={project} onBack={back} />}
       </div>
 
       <div className="cfg-mobilebar">
+        <a href="#cfg-summary" className="cfg-mobilebar-link">
+          Ver detalle
+        </a>
         <span>
-          <strong>{formatCOP(price)}</strong> {priceSuffix}
+          <strong key={price} className="cfg-bump">
+            {formatCOP(price)}
+          </strong>{" "}
+          {priceSuffix}
         </span>
-        <a href="#cfg-summary">Ver detalle</a>
       </div>
 
       <aside id="cfg-summary" className="cfg-summary" aria-live="polite">
@@ -299,7 +366,10 @@ export function Configurator() {
         </div>
 
         <p className="cfg-total">
-          {formatCOP(price)} <span>{priceSuffix}</span>
+          <span key={`${price}-${billing}`} className="cfg-bump">
+            {formatCOP(price)}
+          </span>{" "}
+          <small>{priceSuffix}</small>
         </p>
         {billing === "annual" ? (
           <p className="cfg-sub">Equivale a {formatCOP(Math.round(quote.annual / 12))}/mes</p>
@@ -307,24 +377,8 @@ export function Configurator() {
           <p className="cfg-sub">Pagando anual ahorras {formatCOP(savings)}</p>
         )}
 
-        <ul className="cfg-lines">
-          {quote.lines.map((l) => (
-            <li key={l.id}>
-              <span>{l.label}</span>
-              <span>{formatCOP(billing === "annual" ? l.annual : Math.round(l.annual / 12))}</span>
-            </li>
-          ))}
-        </ul>
-
-        <ul className="cfg-includes">
-          <li>{Math.max(req.diskGb, quote.includes.diskGb)} GB SSD NVMe</li>
-          <li>{Math.max(req.bandwidthGb, quote.includes.bandwidthGb)} GB de tráfico al mes</li>
-          <li>{Math.max(req.mailboxes, quote.includes.mailboxes)} cuentas de correo</li>
-          <li>{plural(Math.max(req.databases, quote.includes.databases), "base de datos", "bases de datos")}</li>
-          <li>{plural(Math.max(req.domains, quote.includes.domains), "dominio", "dominios")}</li>
-          <li>SSL gratis, cPanel, LiteSpeed</li>
-          <li>{req.support === "human" ? "Soporte IA + persona" : "Soporte con IA 24/7"}</li>
-        </ul>
+        <QuoteLines quote={quote} billing={billing} />
+        <Includes req={req} quote={quote} />
         <p className="cfg-note">
           Partimos del plan {quote.plan.name} porque es el que te sale más barato para lo que necesitas.
         </p>
@@ -333,47 +387,92 @@ export function Configurator() {
   );
 }
 
+function QuoteLines({ quote, billing }: { quote: Quote; billing: Billing }) {
+  return (
+    <ul className="cfg-lines">
+      {quote.lines.map((l) => (
+        <li key={l.id}>
+          <span>{l.label}</span>
+          <span>{formatCOP(billing === "annual" ? l.annual : Math.round(l.annual / 12))}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Includes({ req, quote }: { req: Requirements; quote: Quote }) {
+  return (
+    <ul className="cfg-includes">
+      <li>{Math.max(req.diskGb, quote.includes.diskGb)} GB SSD NVMe</li>
+      <li>{Math.max(req.bandwidthGb, quote.includes.bandwidthGb)} GB de tráfico al mes</li>
+      <li>{plural(Math.max(req.mailboxes, quote.includes.mailboxes), "cuenta de correo", "cuentas de correo")}</li>
+      <li>{plural(Math.max(req.databases, quote.includes.databases), "base de datos", "bases de datos")}</li>
+      <li>{plural(Math.max(req.domains, quote.includes.domains), "dominio", "dominios")}</li>
+      <li>SSL gratis, cPanel, LiteSpeed</li>
+      <li>{req.support === "human" ? "Soporte IA + persona" : "Soporte con IA 24/7"}</li>
+    </ul>
+  );
+}
+
 function LeadStep({
   req,
   quote,
   billing,
   project,
+  onBack,
 }: {
   req: Requirements;
-  quote: ReturnType<typeof bestQuote>;
+  quote: Quote;
   billing: Billing;
   project: ProjectType | null;
+  onBack: () => void;
 }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [dial, setDial] = useState("+57");
   const [phone, setPhone] = useState("");
   const [consent, setConsent] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const digits = phone.replace(/\D/g, "").replace(/^0+/, "");
+  const price = billing === "annual" ? quote.annual : quote.monthly;
+  const priceSuffix = billing === "annual" ? "/ año" : "/ mes";
+
+  useEffect(() => {
+    if (!confirming) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setConfirming(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [confirming]);
+
   if (sent) {
     return (
       <section className="cfg-step" role="status">
-        <h2 className="cfg-q">¡Listo, {name.split(" ")[0]}!</h2>
+        <Genia tip={`¡Deseo concedido, ${name.split(" ")[0]}! Guardamos tu plan.`} />
+        <h2 className="cfg-q">¡Listo!</h2>
         <p className="cfg-help">
-          Guardamos tu plan. Te escribimos a {email} o por WhatsApp para activarlo. Mientras tanto puedes{" "}
+          Te escribimos a {email} o por WhatsApp para activarlo. Mientras tanto puedes{" "}
           <Link href="/#planes">ver los planes fijos</Link>.
         </p>
       </section>
     );
   }
 
-  async function submit(e: React.FormEvent) {
+  function review(e: React.FormEvent) {
     e.preventDefault();
-    if (sending) return;
-    const digits = phone.replace(/\D/g, "").replace(/^0+/, "");
     if (digits.length < 7 || digits.length > 14) {
       setError("Revisa tu celular: solo los dígitos, sin el indicativo.");
       return;
     }
     setError(null);
+    setConfirming(true);
+  }
+
+  async function send() {
+    if (sending) return;
     setSending(true);
     try {
       const res = await fetch("/api/leads", {
@@ -394,17 +493,15 @@ function LeadStep({
       });
       const data = (await res.json()) as { ok: boolean; error?: string };
       if (!res.ok || !data.ok) {
+        setConfirming(false);
         setError(data.error ?? "No pudimos guardar tus datos. Intenta de nuevo.");
         return;
       }
-      trackLead({
-        planId: quote.plan.id,
-        value: billing === "annual" ? quote.annual : quote.monthly,
-        source: "configurador",
-      });
+      trackLead({ planId: quote.plan.id, value: price, source: "configurador" });
       trackConfiguratorStep("lead", { value: quote.annual });
       setSent(true);
     } catch {
+      setConfirming(false);
       setError("No pudimos conectar. Revisa tu conexión e intenta de nuevo.");
     } finally {
       setSending(false);
@@ -413,9 +510,10 @@ function LeadStep({
 
   return (
     <section className="cfg-step">
+      <Genia tip={GENIA_TIPS.lead} />
       <h2 className="cfg-q">Tu plan está listo</h2>
       <p className="cfg-help">Déjanos tus datos y lo activamos contigo. No pagas nada todavía.</p>
-      <form className="lead-form" onSubmit={submit}>
+      <form className="lead-form" onSubmit={review}>
         <div className="lead-fields">
           <input className="lead-input" placeholder="Tu nombre" value={name} maxLength={80} required onChange={(e) => setName(e.target.value)} aria-label="Tu nombre" />
           <input className="lead-input" type="email" placeholder="Tu correo" value={email} maxLength={160} required onChange={(e) => setEmail(e.target.value)} aria-label="Tu correo" />
@@ -441,12 +539,42 @@ function LeadStep({
           </span>
         </label>
         {error && <p className="lead-error">{error}</p>}
-        <div className="lead-actions">
-          <button type="submit" className="btn btn-primary btn-lg" disabled={sending || !consent}>
-            {sending ? "Enviando…" : "Lo quiero"}
+        <div className="cfg-nav">
+          <button type="button" className="btn btn-ghost" onClick={onBack}>
+            Atrás
+          </button>
+          <button type="submit" className="btn btn-primary btn-lg" disabled={!consent}>
+            Lo quiero
           </button>
         </div>
       </form>
+
+      {confirming && (
+        <div className="cfg-modal" role="dialog" aria-modal="true" aria-labelledby="cfg-modal-title" onClick={() => !sending && setConfirming(false)}>
+          <div className="cfg-modal-card" onClick={(e) => e.stopPropagation()}>
+            <h3 id="cfg-modal-title" className="cfg-q">
+              Resumen de tu plan
+            </h3>
+            <p className="cfg-help">
+              {name} · {email} · {dial} {digits}
+            </p>
+            <QuoteLines quote={quote} billing={billing} />
+            <Includes req={req} quote={quote} />
+            <p className="cfg-total">
+              {formatCOP(price)} <small>{priceSuffix}</small>
+            </p>
+            <p className="cfg-sub">No pagas nada todavía: te contactamos para activarlo.</p>
+            <div className="cfg-nav">
+              <button type="button" className="btn btn-ghost" onClick={() => setConfirming(false)} disabled={sending}>
+                Editar
+              </button>
+              <button type="button" className="btn btn-primary" onClick={send} disabled={sending}>
+                {sending ? "Enviando…" : "Confirmar"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

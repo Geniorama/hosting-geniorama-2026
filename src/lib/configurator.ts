@@ -69,7 +69,20 @@ export const LIMITS = {
 };
 
 // ── Preguntas guía ─────────────────────────────────────────────────────────
-export type ProjectType = "personal" | "corporate" | "pyme" | "shop" | "media" | "ads";
+export type ProjectType =
+  | "personal"
+  | "corporate"
+  | "pyme"
+  | "shop"
+  | "media"
+  | "ads-simple"
+  | "ads-steady"
+  | "ads-multi";
+
+export const CATEGORY_OPTIONS: { id: PlanCategory; label: string; hint: string }[] = [
+  { id: "web", label: "Hosting Web", hint: "Páginas, blogs, tiendas y correos." },
+  { id: "ads", label: "Hosting Ads", hint: "Landings para campañas con pauta." },
+];
 
 export const PROJECT_OPTIONS: {
   id: ProjectType;
@@ -108,12 +121,35 @@ export const PROJECT_OPTIONS: {
     defaults: { category: "web", diskGb: 20, bandwidthGb: 120, mailboxes: 10, databases: 5, domains: 1 },
   },
   {
-    id: "ads",
-    label: "Una landing para campañas pagas",
-    hint: "Google Ads, Meta Ads: carga rápida con picos de tráfico.",
+    id: "ads-simple",
+    label: "Una landing para una campaña",
+    hint: "Tráfico bajo o medio desde Google o Meta Ads.",
     defaults: { category: "ads", diskGb: 2, bandwidthGb: 50, mailboxes: 3, databases: 1, domains: 1 },
   },
+  {
+    id: "ads-steady",
+    label: "Una landing con pauta todo el mes",
+    hint: "Tráfico sostenido y carga muy rápida.",
+    defaults: { category: "ads", diskGb: 2, bandwidthGb: 100, mailboxes: 3, databases: 2, domains: 1 },
+  },
+  {
+    id: "ads-multi",
+    label: "Varias campañas al mismo tiempo",
+    hint: "Muchas landings e impresiones simultáneas.",
+    defaults: { category: "ads", diskGb: 4, bandwidthGb: 200, mailboxes: 10, databases: 2, domains: 2 },
+  },
 ];
+
+/** Lo que dice Genia en cada paso: el beneficio de la decisión, en una frase. */
+export const GENIA_TIPS: Record<string, string> = {
+  category: "¡Hola! Soy Genia. Pide tu hosting ideal: primero dime si es para tu web o para tus campañas.",
+  project: "Elige lo que más se parezca. Yo te dejo el plan listo y después ajustas lo que quieras.",
+  traffic: "Más visitas necesitan más tráfico mensual. Si te quedas corto, tu sitio se pone lento.",
+  mail: "Los correos con tu dominio (ventas@tuempresa.com) le dan confianza a tus clientes.",
+  tune: "Pide un deseo moviendo los controles: el precio cambia al instante.",
+  support: "La IA te responde al momento, a cualquier hora. Con una persona del equipo, nadie se queda sin respuesta.",
+  lead: "Revisa tu resumen y déjame tus datos. Todavía no pagas nada.",
+};
 
 export const TRAFFIC_OPTIONS: { label: string; hint: string; bandwidthGb: number }[] = [
   { label: "Menos de 1.000 visitas al mes", hint: "Está empezando.", bandwidthGb: 2 },
