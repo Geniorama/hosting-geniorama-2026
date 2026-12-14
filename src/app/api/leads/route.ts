@@ -92,6 +92,25 @@ function parseConfiguration(input: unknown) {
   };
 }
 
+/**
+ * Solo en deploy previews y local: a qué proyecto de Supabase apunta el build y
+ * por qué falló el guardado. La URL de Supabase ya es pública (NEXT_PUBLIC_*).
+ * Nunca sale en producción.
+ */
+function previewDiagnostics(req: Request, saved: { ok: boolean; error?: string }) {
+  const host = req.headers.get("host") ?? "";
+  if (!/deploy-preview-|--hosting-geniorama\.netlify\.app|localhost/.test(host)) return {};
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+  return {
+    debug: {
+      supabaseProject: url.replace(/^https?:\/\//, "").split(".")[0] || "(sin NEXT_PUBLIC_SUPABASE_URL)",
+      hasServiceKey: Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY),
+      saved: saved.ok,
+      saveError: saved.ok ? null : saved.error,
+    },
+  };
+}
+
 export async function POST(req: Request) {
   if (rateLimited("leads", clientKey(req), RATE_LIMIT, RATE_WINDOW_MS)) {
     return NextResponse.json(
@@ -212,5 +231,5 @@ export async function POST(req: Request) {
     );
   }
 
-  return NextResponse.json({ ok: true, emailed: mailSent });
+  return NextResponse.json({ ok: true, emailed: mailSent, ...previewDiagnostics(req, saved) });
 }
